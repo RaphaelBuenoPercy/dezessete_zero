@@ -987,7 +987,7 @@ export default function App() {
         {screen === "contracts" && <ContractsScreen myTeam={myTeam} onExtend={extendContract} onRelease={releaseExpiring} onBack={() => go("hub")} />}
         {screen === "staff" && <StaffScreen career={career} myTeam={myTeam} go={go} onFire={onFireCoach} onRenew={onRenewCoach} />}
         {screen === "coachmarket" && <CoachMarketScreen career={career} myTeam={myTeam} onHire={onHireCoach} go={go} />}
-        {screen === "tactics" && <TacticsScreen myTeam={myTeam} tendencies={career.tendencies} onChange={(t) => setCareer((p) => ({ ...p, tendencies: t }))} />}
+        {screen === "tactics" && <TacticsScreen myTeam={myTeam} career={career} tendencies={career.tendencies} onChange={(t) => setCareer((p) => ({ ...p, tendencies: t }))} />}
         {screen === "schedule" && <ScheduleScreen career={career} myTeam={myTeam} onOpenTeam={openTeam} onOpenPlayer={openPlayer} />}
         {screen === "results" && <ResultsScreen career={career} onOpenTeam={openTeam} onOpenPlayer={openPlayer} />}
         {screen === "history" && <HistoryScreen career={career} onOpenTeam={openTeam} onOpenPlayer={openPlayer} />}

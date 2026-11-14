@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { clamp } from "../lib/rng.js";
 import { CAP } from "../data/teams.js";
 import { capUsed } from "../engine/playerGen.js";
-import { DEFAULT_PERSONNEL } from "../engine/simulation.js";
 import { moraleLabel } from "../season/morale.js";
 import { isExpiring, extensionAsk } from "../season/contracts.js";
 import { Card, Btn, TeamLogo, PlayerRow } from "../components/ui.jsx";
@@ -12,100 +11,6 @@ import { staffImpact } from "../engine/staffEffects.js";
 
 // Elenco, escalação (depth chart + formation diagram) e táticas — as
 // três telas de gestão do próprio time.
-
-/* ============================================================
-   TACTICS
-   ============================================================ */
-
-// Ties the abstract sliders back to the user's actual personnel — cheap,
-// derived entirely from attributes already on the roster, but it makes the
-// tactics screen feel like it's reading *your* team instead of a generic
-// settings panel.
-function TacticalAdvice({ myTeam }) {
-  const rb1 = myTeam.roster.find((p) => p.slot === "RB1"), rb2 = myTeam.roster.find((p) => p.slot === "RB2");
-  const wr1 = myTeam.roster.find((p) => p.slot === "WR1"), wr3 = myTeam.roster.find((p) => p.slot === "WR3");
-  const te1 = myTeam.roster.find((p) => p.slot === "TE1");
-  const tips = [];
-  if (rb1 && rb2 && rb2.attrs.SPD >= rb1.attrs.SPD - 3) tips.push(`${rb2.name} tem velocidade parecida com a de ${rb1.name} — dá pra dividir mais as corridas sem perder muito.`);
-  if (rb1 && rb1.age >= 29) tips.push(`${rb1.name} já tem ${rb1.age} anos — mais rotação com o RB2 ajuda a poupar desgaste ao longo da temporada.`);
-  if (wr1 && wr3 && wr1.ovr - wr3.ovr >= 15) tips.push(`${wr3.name} (WR3) é bem mais fraco que ${wr1.name} — talvez valha reduzir o 10 personnel.`);
-  if (te1 && te1.attrs.RBK >= 78) tips.push(`${te1.name} bloqueia muito bem — 12 personnel tende a render bem com ele em campo.`);
-  if (!tips.length) return null;
-  return (
-    <Card className="mb-3">
-      <div className="text-sm font-semibold mb-2">💡 Sugestões pro seu elenco</div>
-      <ul className="text-xs text-slate-400 space-y-1.5 list-disc list-inside">
-        {tips.map((t, i) => <li key={i}>{t}</li>)}
-      </ul>
-    </Card>
-  );
-}
-
-function TacticsScreen({ myTeam, tendencies, onChange }) {
-  const personnel = tendencies.personnel ?? DEFAULT_PERSONNEL;
-  const setPersonnel = (key, v) => {
-    const others = ["p11", "p12", "p21"].filter((k) => k !== key).reduce((s, k) => s + (personnel[k] ?? 0), 0);
-    const capped = clamp(v, 0, 100 - others);
-    const p10 = clamp(100 - capped - others, 0, 100);
-    onChange({ ...tendencies, personnel: { ...personnel, [key]: capped, p10 } });
-  };
-  return (
-    <div className="pb-24">
-      <h2 className="text-xl font-black mb-1">Táticas</h2>
-      <p className="text-xs text-slate-500 mb-4">Defina como seu time vai jogar nas próximas partidas.</p>
-      {myTeam && <TacticalAdvice myTeam={myTeam} />}
-      <Card className="mb-3">
-        <div className="flex justify-between text-sm mb-1"><span>Estilo ofensivo</span><span className="text-slate-400">{Math.round(tendencies.passRatio*100)}% passe</span></div>
-        <input type="range" min="20" max="85" value={Math.round(tendencies.passRatio*100)}
-          onChange={(e) => onChange({ ...tendencies, passRatio: Number(e.target.value) / 100 })} className="w-full" />
-        <div className="flex justify-between text-[11px] text-slate-500"><span>Corrida pesada</span><span>Passe pesado</span></div>
-      </Card>
-      <Card className="mb-3">
-        <div className="flex justify-between text-sm mb-1"><span>Agressividade no 4º down / decisões</span><span className="text-slate-400">{Math.round(tendencies.aggressive*100)}%</span></div>
-        <input type="range" min="0" max="100" value={Math.round(tendencies.aggressive*100)}
-          onChange={(e) => onChange({ ...tendencies, aggressive: Number(e.target.value) / 100 })} className="w-full" />
-        <div className="flex justify-between text-[11px] text-slate-500"><span>Conservador (chuta sempre)</span><span>Agressivo (vai pro tudo ou nada)</span></div>
-      </Card>
-      <Card className="mb-3">
-        <div className="flex justify-between text-sm mb-1"><span>Rotação de corredores</span><span className="text-slate-400">{Math.round((tendencies.rb2CarryShare ?? 0.2)*100)}% das corridas p/ RB2</span></div>
-        <input type="range" min="0" max="50" value={Math.round((tendencies.rb2CarryShare ?? 0.2)*100)}
-          onChange={(e) => onChange({ ...tendencies, rb2CarryShare: Number(e.target.value) / 100 })} className="w-full" />
-        <div className="flex justify-between text-[11px] text-slate-500"><span>RB1 carrega tudo</span><span>Divide bem com o RB2</span></div>
-      </Card>
-      <Card className="mb-3">
-        <div className="text-sm font-semibold mb-2">Personnel (agrupamentos em campo)</div>
-        <div className="mb-3">
-          <div className="flex justify-between text-xs mb-1"><span>11 (1 RB, 1 TE, 3 WR) — padrão</span><span className="text-slate-400">{personnel.p11}%</span></div>
-          <input type="range" min="0" max="100" value={personnel.p11} onChange={(e) => setPersonnel("p11", Number(e.target.value))} className="w-full" />
-        </div>
-        <div className="mb-3">
-          <div className="flex justify-between text-xs mb-1"><span>12 (1 RB, 2 TE, 2 WR) — reforça bloqueio</span><span className="text-slate-400">{personnel.p12}%</span></div>
-          <input type="range" min="0" max="100" value={personnel.p12} onChange={(e) => setPersonnel("p12", Number(e.target.value))} className="w-full" />
-        </div>
-        <div className="mb-3">
-          <div className="flex justify-between text-xs mb-1"><span>21 (2 RB, 1 TE, 2 WR) — pesado, corrida</span><span className="text-slate-400">{personnel.p21}%</span></div>
-          <input type="range" min="0" max="100" value={personnel.p21} onChange={(e) => setPersonnel("p21", Number(e.target.value))} className="w-full" />
-        </div>
-        <div className="flex justify-between text-xs text-slate-500 pt-2 border-t border-white/10">
-          <span>10 (1 RB, 0 TE, 4 WR) — formação leve/spread</span><span>{personnel.p10}% (resto automático)</span>
-        </div>
-      </Card>
-      <Card className="mb-3">
-        <div className="flex justify-between text-sm mb-1"><span>Formação ligeira (vazia) em 11 / 10 personnel</span><span className="text-slate-400">{tendencies.lightFormationShare ?? 20}%</span></div>
-        <input type="range" min="0" max="60" value={tendencies.lightFormationShare ?? 20}
-          onChange={(e) => onChange({ ...tendencies, lightFormationShare: Number(e.target.value) })} className="w-full" />
-        <div className="flex justify-between text-[11px] text-slate-500"><span>RB sempre fica pra bloquear</span><span>RB solto como recebedor extra</span></div>
-      </Card>
-      <Card>
-        <div className="text-sm text-slate-300 mb-2">Um perfil mais agressivo tenta mais 4ª descidas e FGs mais longos; um perfil conservador prioriza punt e field goals seguros.</div>
-        <div className="text-sm text-slate-300 mb-2">Dar mais corridas ao RB2 poupa o RB1 (menos desgaste ao longo da temporada), mas o RB2 costuma render um pouco menos por jarda.</div>
-        <div className="text-sm text-slate-300 mb-2">Personnel 12/21 traz um bloqueador extra (corrida mais forte, menos blitz sofrido), mas reduz as opções de rota — sem WR3 em campo. 10 personnel é o oposto: mais recebedores, porém corrida mais fraca.</div>
-        <div className="text-sm text-slate-300">Formação vazia (só disponível em 11/10) manda o RB pra rota em vez de bloquear — mais um recebedor, mas qualquer blitz chega sem ninguém pra segurar.</div>
-      </Card>
-    </div>
-  );
-}
-
 
 /* ============================================================
    CONTRACTS
@@ -210,6 +115,7 @@ function StaffScreen({ career, myTeam, go, onFire, onRenew }) {
   );
 }
 
-// Elenco e escalação foram redesenhados em LineupScreens.jsx; re-exportados aqui para manter os imports do App.
+// Elenco e escalação (LineupScreens.jsx) e táticas (TacticsScreen.jsx) foram redesenhados; re-exportados aqui para manter os imports do App.
 export { RosterScreen, DepthChartScreen } from "./LineupScreens.jsx";
-export { TacticsScreen, ContractsScreen, StaffScreen };
+export { TacticsScreen } from "./TacticsScreen.jsx";
+export { ContractsScreen, StaffScreen };

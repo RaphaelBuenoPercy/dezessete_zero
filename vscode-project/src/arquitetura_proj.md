@@ -15,8 +15,8 @@ engine/     simulation.js  ratings.js  playerGen.js  nicknames.js  press.js  coa
 season/     careerState.js  depth.js  morale.js  contracts.js  freeAgencyAI.js  negotiation.js  trades.js  roster.js
             picks.js  scouting.js  attrLabels.js  fog.js  draftEvents.js  legacy.js  offseason.js  records.js
             rivalries.js  powerRankings.js  weeklyRecap.js  teamIdentity.js  standings.js  stats.js
-            events.js  coachingCarousel.js  archive.js  allTime.js  draftSession.js  lineup.js
-screens/    HubScreen  MarketScreens  SeasonScreens  TeamManagementScreens  LineupScreens  TeamAndPlayer  MenuScreens
+            events.js  coachingCarousel.js  archive.js  allTime.js  draftSession.js  lineup.js  tactics.js
+screens/    HubScreen  MarketScreens  SeasonScreens  TeamManagementScreens  LineupScreens  TacticsScreen  TeamAndPlayer  MenuScreens
             HistoryScreen  AllTimePanel  SpectatorScreens
 components/ ui.jsx  CoachCard.jsx  Fog.jsx  AllPro.jsx  logos/*.png
 ```
@@ -73,7 +73,8 @@ components/ ui.jsx  CoachCard.jsx  Fog.jsx  AllPro.jsx  logos/*.png
 * **`LineupScreens.jsx`**: **`RosterScreen`** e **`DepthChartScreen`** (re-exportados por `TeamManagementScreens.jsx`, então os imports do `App` não mudam).
   * Escalação: alertas acionáveis (titular lesionado, reserva melhor que o titular, moral baixa), força dos setores com ranking na liga, campo em SVG com cor por Overall/Moral/Idade e **ficha do slot** (toque num jogador: lista quem pode jogar ali, diferença de OVR e botão "Colocar aqui", via `onSwapSlots(slotA, slotB)`), mais listas por grupo.
   * Elenco: folha salarial com barra de cap, resumo (OVR dos titulares, lesionados, contratos no fim, moral), filtro por setor, ordenação e filtros de problemas/contratos.
-* **`TeamManagementScreens.jsx`**: `TacticsScreen`, `ContractsScreen`, **`StaffScreen`** (e re-exporta `RosterScreen`/`DepthChartScreen`).
+* **`TacticsScreen.jsx`**: plano de jogo como "quadro de jogadas". Estilos prontos (West Coast, Air Raid, Ground and pound, Equilibrado, Tudo ou nada, Cautela), identidade do time, sliders próprios (`Track`) com o efeito em campo: passe x corrida com fita de 10 jogadas e projeção por jogo (já somando o viés do OC), divisão de corridas RB1/RB2 com nomes, formações 11/12/21/10 com desenho e %, formação vazia, e na aba Defesa o termômetro de agressividade (blitz, man e 4ª descida estimados, efeito dos coordenadores). Cruza o plano com o ranking real dos setores (`fitInsights`).
+* **`TeamManagementScreens.jsx`**: `ContractsScreen`, **`StaffScreen`** (e re-exporta `RosterScreen`/`DepthChartScreen` e `TacticsScreen`).
 * **`TeamAndPlayer.jsx`**: `TeamDetailScreen` e `PlayerDetailScreen` (atributos dinâmicos, carreira, All-Pro 1º/2º time, posição no Top 10 histórico).
 * **`HistoryScreen.jsx`**: temporadas passadas (jogos, tabela, líderes, prêmios + All-Pro). Reaproveita `ResultsScreen` com um "career de visualização".
 * **`AllTimePanel.jsx`**: aba Histórico do `StatsScreen`.
@@ -95,7 +96,8 @@ components/ ui.jsx  CoachCard.jsx  Fog.jsx  AllPro.jsx  logos/*.png
 ### 4.1 Estado e persistência
 * **`careerState.js`**: `newCareerState(teamAbbr, coachName)` monta o save: liga (`buildLeague`), calendário (`buildSchedule`), `tendencies` (`passRatio`, `aggressive`, `rb2CarryShare`, `personnel`, `lightFormationShare`), `freeAgentPool`, `futurePicks`, `rivalries`, `nemeses`, `powerRankings`, `predictionRecord`, `leagueRecords`, `allTimeLeaders`, campos de eventos e `news`. Exporta também `AI_TEND` (tendências fixas das IAs).
 * **`archive.js`**: `snapshotLeaders` e `archiveSeason` guardam, em `career.seasonArchive[ano]`, o mesmo formato da temporada atual (schedule/playoffs enxutos), tabela, líderes, prêmios e All-Pro. Só as 5 últimas temporadas mantêm box score (espectador: 1).
-* **`lineup.js`**: helpers puros das telas de elenco/escalação (`groupStrength` com ranking na liga, `lineupAlerts`, `candidatesFor`, `starterSlots`, `depthGroups`, cores de OVR/idade).
+* **`lineup.js`**: helpers puros das telas de elenco/escalação (`groupStrength` com ranking na liga, `lineupAlerts`, `candidatesFor`, `starterSlots`, `depthGroups(scheme, side)` (o lado escolhido vem primeiro), cores de OVR/idade).
+* **`tactics.js`**: helpers puros da tela de táticas (`PRESETS`, `PERSONNEL`, `nearestPreset`, `identity`, `offenseProjection`, `defenseProjection`, `fitInsights`). As fórmulas de blitz, man e 4ª descida espelham `simulation.js` e são estimativas; se mudar o motor, atualize aqui.
 * **`allTime.js`**: Top 100 por categoria (`allTimeLeaders`). `updateLeadersFromTeams` roda dentro de `applyCareerRollover`; `markLeadersRetired` dentro de `retireAndRefreshLeague`; `markRetiredLeaders` é varredura de segurança. `getAllTimeList` e `allTimeRanksFor` alimentam as telas (ativos somam `careerStats` + `seasonStats`).
 
 ### 4.2 Elenco, contratos e moral

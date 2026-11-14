@@ -63,20 +63,21 @@ function SectorTiles({ strength, groups, active, onPick }) {
 
 // Coordenadas do campo (0-320 x, 0-210 y). Só visual; o motor lê os slots.
 const OFFENSE_COORDS = {
-  WR1: { x: 14, y: 110 }, LT: { x: 56, y: 110 }, LG: { x: 92, y: 110 }, C: { x: 128, y: 110 },
-  RG: { x: 164, y: 110 }, RT: { x: 200, y: 110 }, TE1: { x: 238, y: 125 }, WR2: { x: 306, y: 110 },
-  WR3: { x: 276, y: 128 }, QB1: { x: 128, y: 160 }, RB1: { x: 166, y: 166 },
+  WR1: { x: 30, y: 110 }, LT: { x: 64, y: 110 }, LG: { x: 98, y: 110 }, C: { x: 132, y: 110 },
+  RG: { x: 166, y: 110 }, RT: { x: 200, y: 110 }, TE1: { x: 238, y: 124 }, WR2: { x: 292, y: 110 },
+  WR3: { x: 268, y: 140 }, QB1: { x: 132, y: 158 }, RB1: { x: 170, y: 166 },
 };
+// Na defesa a linha de scrimmage fica no alto e todos jogam do lado defensivo dela (abaixo da linha).
 const DEFENSE_COORDS = {
   "4-3": {
-    DE1: { x: 86, y: 34 }, DT1: { x: 130, y: 34 }, DT2: { x: 182, y: 34 }, DE2: { x: 226, y: 34 },
-    LB3: { x: 100, y: 84 }, LB1: { x: 160, y: 94 }, LB2: { x: 210, y: 84 }, CB3: { x: 278, y: 70 },
-    CB1: { x: 15, y: 118 }, CB2: { x: 305, y: 118 }, S1: { x: 118, y: 168 }, S2: { x: 198, y: 168 },
+    DE1: { x: 86, y: 62 }, DT1: { x: 130, y: 62 }, DT2: { x: 182, y: 62 }, DE2: { x: 226, y: 62 },
+    LB3: { x: 104, y: 106 }, LB1: { x: 160, y: 112 }, LB2: { x: 212, y: 106 }, CB3: { x: 262, y: 100 },
+    CB1: { x: 30, y: 76 }, CB2: { x: 290, y: 76 }, S1: { x: 120, y: 164 }, S2: { x: 200, y: 164 },
   },
   "3-4": {
-    DE1: { x: 100, y: 34 }, NT1: { x: 160, y: 34 }, DE2: { x: 220, y: 34 },
-    LB3: { x: 70, y: 84 }, LB1: { x: 140, y: 84 }, LB2: { x: 190, y: 84 }, LB4: { x: 246, y: 84 }, CB3: { x: 286, y: 70 },
-    CB1: { x: 24, y: 118 }, CB2: { x: 298, y: 118 }, S1: { x: 118, y: 168 }, S2: { x: 198, y: 168 },
+    DE1: { x: 104, y: 62 }, NT1: { x: 160, y: 62 }, DE2: { x: 216, y: 62 },
+    LB3: { x: 66, y: 98 }, LB1: { x: 132, y: 112 }, LB2: { x: 188, y: 112 }, LB4: { x: 244, y: 98 }, CB3: { x: 286, y: 122 },
+    CB1: { x: 30, y: 76 }, CB2: { x: 290, y: 76 }, S1: { x: 120, y: 164 }, S2: { x: 200, y: 164 },
   },
 };
 
@@ -107,15 +108,17 @@ function Dot({ slot, p, x, y, color, selected, onSelect }) {
 function FormationField({ team, side, lens, selected, onSelect }) {
   const coords = side === "offense" ? OFFENSE_COORDS : DEFENSE_COORDS[team.scheme] || DEFENSE_COORDS["4-3"];
   const colorOf = LENSES[lens].color;
+  const losY = side === "offense" ? 104 : 44;                       // defesa: linha no alto, ninguém fica impedido
+  const yardLines = [-3, -2, -1, 1, 2, 3].map((k) => losY + k * 36).filter((y) => y > 6 && y < 204);
   return (
     <svg viewBox="0 0 320 210" className="w-full rounded-lg" style={{ background: "linear-gradient(180deg,#0f2f1f,#0b2217)" }} role="group" aria-label={side === "offense" ? "Ataque em campo" : "Defesa em campo"}>
       {Array.from({ length: 7 }).map((_, i) => (
         <rect key={i} x="0" y={i * 30} width="320" height="15" fill="rgba(255,255,255,0.025)" />
       ))}
-      <line x1="0" y1="72" x2="320" y2="72" stroke="rgba(255,255,255,0.07)" />
-      <line x1="0" y1="140" x2="320" y2="140" stroke="rgba(255,255,255,0.07)" />
-      <line x1="0" y1="104" x2="320" y2="104" stroke="rgba(56,189,248,0.55)" strokeWidth="1.5" strokeDasharray="5,3" />
-      <text x="6" y="100" fontSize="7" fill="rgba(56,189,248,0.7)" fontFamily="system-ui, sans-serif">linha de scrimmage</text>
+      {yardLines.map((y) => <line key={y} x1="0" y1={y} x2="320" y2={y} stroke="rgba(255,255,255,0.07)" />)}
+      <line x1="0" y1={losY} x2="320" y2={losY} stroke="rgba(56,189,248,0.6)" strokeWidth="1.5" strokeDasharray="5,3" />
+      <text x="6" y={losY - 4} fontSize="7" fill="rgba(56,189,248,0.75)" fontFamily="system-ui, sans-serif">linha de scrimmage</text>
+      {side === "defense" && <text x="314" y={losY - 4} textAnchor="end" fontSize="7" fill="rgba(226,232,240,0.35)" fontFamily="system-ui, sans-serif">ataque adversário</text>}
       {Object.entries(coords).map(([slot, pos]) => {
         const p = team.roster.find((pl) => pl.slot === slot);
         if (!p) return null;
@@ -225,7 +228,7 @@ function DepthChartScreen({ myTeam, career, onSwapSlots, onAutoSort, onOpenPlaye
   const sheetRef = useRef(null);
   const strength = useMemo(() => (career ? groupStrength(career.leagueTeams, myTeam) : null), [career, myTeam]);
   const alerts = useMemo(() => lineupAlerts(myTeam), [myTeam]);
-  const lists = useMemo(() => depthGroups(myTeam.scheme), [myTeam.scheme]);
+  const lists = useMemo(() => depthGroups(myTeam.scheme, side), [myTeam.scheme, side]);
 
   function pick(slot) {
     setSelected(slot);

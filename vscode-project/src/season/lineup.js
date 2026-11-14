@@ -32,12 +32,19 @@ function starterSlots(scheme, group) {
   }
 }
 
-// Depth chart agrupado, na ordem em que aparece na tela.
-function depthGroups(scheme) {
-  return [
+// Depth chart agrupado. O lado escolhido na tela vem primeiro (ataque: QB, RB, WR/TE, OL; defesa: DL, LB,
+// secundária), depois o outro lado, depois special teams e banco.
+function depthGroups(scheme, side = "offense") {
+  const offense = [
     ["Quarterbacks", ["QB1", "QB2"]], ["Corredores", ["RB1", "RB2"]], ["Recebedores", ["WR1", "WR2", "WR3", "TE1"]],
-    ["Linha ofensiva", ["LT", "LG", "C", "RG", "RT"]], [`Linha defensiva (${scheme})`, starterSlots(scheme, "DL")],
-    ["Linebackers", starterSlots(scheme, "LB")], ["Secundária", ["CB1", "CB2", "CB3", "S1", "S2"]],
+    ["Linha ofensiva", ["LT", "LG", "C", "RG", "RT"]],
+  ];
+  const defense = [
+    [`Linha defensiva (${scheme})`, starterSlots(scheme, "DL")], ["Linebackers", starterSlots(scheme, "LB")],
+    ["Secundária", ["CB1", "CB2", "CB3", "S1", "S2"]],
+  ];
+  return [
+    ...(side === "defense" ? [...defense, ...offense] : [...offense, ...defense]),
     ["Special teams", ["K1", "P1"]], ["Banco", ["BEN1", "BEN2", "BEN3", "BEN4", "BEN5"]],
   ];
 }
