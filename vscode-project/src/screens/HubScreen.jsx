@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { CAP, TEAM_META } from "../data/teams.js";
 import { capUsed } from "../engine/playerGen.js";
 import { moraleLabel } from "../season/morale.js";
@@ -7,6 +7,7 @@ import { isExpiring } from "../season/contracts.js";
 import { teamScore, winProbability } from "../season/powerRankings.js";
 import { Bar, Card, Btn, TeamLogo } from "../components/ui.jsx";
 import { LevelBadge } from "../components/CoachCard.jsx";
+import { nextSteps, teamStreak } from "../season/nextSteps.js";
 
 // The main dashboard shown between weeks: next game, standings blurb,
 // news feed, cap room, and the season/offseason action buttons.
@@ -31,6 +32,12 @@ function HubScreen({ career, myTeam, go, onPlayWeek, onSimPlayoffRound, onSimSea
   const expiringCount = myTeam.roster.filter(isExpiring).length;
   const avgMorale = Math.round(myTeam.roster.reduce((s, p) => s + (p.morale ?? 65), 0) / myTeam.roster.length);
   const moraleRead = moraleLabel(avgMorale);
+  const [confirmAdvance, setConfirmAdvance] = useState(false);
+  const [moreNews, setMoreNews] = useState(false);
+  const steps = nextSteps(career, myTeam);
+  const blockers = steps.filter((s) => s.blocks);
+  const rank = career.powerRankings?.find((t) => t.abbr === myTeam.abbr)?.rank;
+  const streak = teamStreak(career, myTeam.abbr);
 
   return (
     <div className="pb-24">
@@ -39,8 +46,26 @@ function HubScreen({ career, myTeam, go, onPlayWeek, onSimPlayoffRound, onSimSea
         <div>
           <div className="text-lg font-black leading-tight">{tm.city} {tm.name}</div>
           <div className="text-xs text-slate-500">{career.year} · {myTeam.wins}-{myTeam.losses}{myTeam.ties ? `-${myTeam.ties}` : ""}</div>
+          <div className="flex gap-1.5 mt-1 flex-wrap">
+            {rank && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/5 text-slate-300">#{rank} no ranking</span>}
+            {streak && streak.n >= 2 && <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${streak.type === "V" ? "bg-emerald-400/10 text-emerald-300" : streak.type === "D" ? "bg-red-400/10 text-red-300" : "bg-white/5 text-slate-300"}`}>{streak.n} {streak.type === "V" ? "vitórias seguidas" : streak.type === "D" ? "derrotas seguidas" : "empates seguidos"}</span>}
+          </div>
         </div>
       </button>
+      {steps.length > 0 && career.phase !== "playoffs" && (
+        <Card className="mb-4">
+          <div className="text-xs text-slate-400 mb-2">Próximos passos</div>
+          <div className="space-y-1.5">
+            {steps.map((s, i) => (
+              <button key={i} onClick={() => go(s.go)} className="w-full flex items-center gap-2 text-left rounded-md px-2 py-1.5 bg-white/[0.04] hover:bg-white/10">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: s.tone === "warn" ? "#fbbf24" : "#38bdf8" }} />
+                <span className="flex-1 text-[13px] leading-snug text-slate-200">{s.text}</span>
+                <span className="text-[11px] text-sky-300 shrink-0">{s.label} →</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
       {(career.eventNotices || []).map((n) => (
         <Card key={n.id} className={`mb-3 ${n.tone === "good" ? "border-emerald-400/40" : n.tone === "bad" ? "border-red-500/50" : "border-white/10"}`}>
           <div className="text-sm mb-2">{n.text}</div>
@@ -173,7 +198,18 @@ function HubScreen({ career, myTeam, go, onPlayWeek, onSimPlayoffRound, onSimSea
           <Btn variant="ghost" className="w-full mb-3" onClick={() => go("contracts")}>
             Contratos{expiringCount > 0 ? ` (${expiringCount} vencendo)` : ""}
           </Btn>
-          <Btn className="w-full" color={tm.c1} onClick={onPlayWeek}>Avançar para {career.year + 1}</Btn>
+          {confirmAdvance && blockers.length > 0 ? (
+            <div className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3">
+              <div className="text-sm font-semibold text-amber-200 mb-1">Ainda há pendências</div>
+              <ul className="text-[13px] text-slate-200 space-y-1 mb-3 list-disc list-inside">{blockers.map((b, i) => <li key={i}>{b.text}</li>)}</ul>
+              <div className="grid grid-cols-2 gap-2">
+                <Btn variant="ghost" onClick={() => setConfirmAdvance(false)}>Voltar e resolver</Btn>
+                <Btn color={tm.c1} onClick={() => { setConfirmAdvance(false); onPlayWeek(); }}>Avançar mesmo assim</Btn>
+              </div>
+            </div>
+          ) : (
+            <Btn className="w-full" color={tm.c1} onClick={() => (blockers.length ? setConfirmAdvance(true) : onPlayWeek())}>Avançar para {career.year + 1}</Btn>
+          )}
         </Card>
       )}
 
@@ -221,8 +257,9 @@ function HubScreen({ career, myTeam, go, onPlayWeek, onSimPlayoffRound, onSimSea
       <Card>
         <div className="text-xs text-slate-400 mb-2">Últimas notícias</div>
         <div className="space-y-1 text-sm text-slate-300">
-          {[...career.news].slice(-6).reverse().map((n, i) => <div key={i} className="border-b border-white/5 pb-1 last:border-0">{n}</div>)}
+          {[...career.news].slice(moreNews ? -25 : -6).reverse().map((n, i) => <div key={i} className="border-b border-white/5 pb-1 last:border-0">{n}</div>)}
         </div>
+        {career.news.length > 6 && <button onClick={() => setMoreNews((v) => !v)} className="text-[11px] text-sky-300 mt-2">{moreNews ? "Mostrar menos" : "Ver mais notícias"}</button>}
       </Card>
     </div>
   );

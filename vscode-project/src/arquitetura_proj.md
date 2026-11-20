@@ -15,9 +15,9 @@ engine/     simulation.js  ratings.js  playerGen.js  nicknames.js  press.js  coa
 season/     careerState.js  depth.js  morale.js  contracts.js  freeAgencyAI.js  negotiation.js  trades.js  roster.js
             picks.js  scouting.js  attrLabels.js  fog.js  draftEvents.js  legacy.js  offseason.js  records.js
             rivalries.js  powerRankings.js  weeklyRecap.js  teamIdentity.js  standings.js  stats.js
-            events.js  coachingCarousel.js  archive.js  allTime.js  draftSession.js  lineup.js  tactics.js
+            events.js  coachingCarousel.js  archive.js  allTime.js  draftSession.js  lineup.js  tactics.js  nextSteps.js
 screens/    HubScreen  MarketScreens  SeasonScreens  TeamManagementScreens  LineupScreens  TacticsScreen  TeamAndPlayer  MenuScreens
-            HistoryScreen  AllTimePanel  SpectatorScreens
+            HistoryScreen  AllTimePanel  SpectatorScreens  BackupSection
 components/ ui.jsx  CoachCard.jsx  Fog.jsx  AllPro.jsx  logos/*.png
 ```
 
@@ -62,7 +62,7 @@ components/ ui.jsx  CoachCard.jsx  Fog.jsx  AllPro.jsx  logos/*.png
 ## PARTE 2: FRONTEND: TELAS (`src/screens`)
 
 * **`MenuScreens.jsx`**: `MenuScreen` (lista de saves de carreira; **espera** `s.teamAbbr` válido), `NewCareerScreen` (nome do técnico + escolha do time por divisão), `FiredScreen` (game over; usa `career.seasonsCoached`).
-* **`HubScreen.jsx`**: painel central. Avisos de eventos (`eventNotices`), promessas em aberto, alertas da comissão (`staffAlerts`), card da comissão, confiança do dono/torcida/moral, próximo jogo (probabilidade da mídia, rivalidade), offseason (FA/Draft/Contratos/Mercado de técnicos), prêmios e notícias. Botões de jogar/simular ficam desativados com evento pendente.
+* **`HubScreen.jsx`**: painel central. Mostra ranking e sequência no cabeçalho, o card "Próximos passos" (`season/nextSteps.js`: titular lesionado, vagas na comissão, contratos vencendo, draft em andamento, cap livre), pede confirmação ao avançar a offseason com pendências e deixa ver mais notícias. Avisos de eventos (`eventNotices`), promessas em aberto, alertas da comissão (`staffAlerts`), card da comissão, confiança do dono/torcida/moral, próximo jogo (probabilidade da mídia, rivalidade), offseason (FA/Draft/Contratos/Mercado de técnicos), prêmios e notícias. Botões de jogar/simular ficam desativados com evento pendente.
 * **`MarketScreens.jsx`**:
   * Free agency (`FreeAgencyScreen`, `FreeAgentDetailScreen`).
   * **Draft** (`DraftScreen`, `ProspectDetailScreen`, `ProspectCard`, `PickAnnouncement`, `DraftRecap`): Fog of War, painel de scouting, "Assistir ao vivo", feed e `EventModal`.
@@ -78,6 +78,7 @@ components/ ui.jsx  CoachCard.jsx  Fog.jsx  AllPro.jsx  logos/*.png
 * **`TeamAndPlayer.jsx`**: `TeamDetailScreen` e `PlayerDetailScreen` (atributos dinâmicos, carreira, All-Pro 1º/2º time, posição no Top 10 histórico).
 * **`HistoryScreen.jsx`**: temporadas passadas (jogos, tabela, líderes, prêmios + All-Pro). Reaproveita `ResultsScreen` com um "career de visualização".
 * **`AllTimePanel.jsx`**: aba Histórico do `StatsScreen`.
+* **`BackupSection.jsx`**: no menu, baixar um save como `.json` e restaurar de arquivo (`exportCareerBlob`/`parseCareerFile` em `lib/storage.js`; restaurar nunca sobrescreve um save existente).
 * **`SpectatorScreens.jsx`**: `SPECTATOR_STUB`, `SpectatorTopBar`, `SpectatorScreen`, `SpectatorMenuSection`.
 
 ---
@@ -96,6 +97,7 @@ components/ ui.jsx  CoachCard.jsx  Fog.jsx  AllPro.jsx  logos/*.png
 ### 4.1 Estado e persistência
 * **`careerState.js`**: `newCareerState(teamAbbr, coachName)` monta o save: liga (`buildLeague`), calendário (`buildSchedule`), `tendencies` (`passRatio`, `aggressive`, `rb2CarryShare`, `personnel`, `lightFormationShare`), `freeAgentPool`, `futurePicks`, `rivalries`, `nemeses`, `powerRankings`, `predictionRecord`, `leagueRecords`, `allTimeLeaders`, campos de eventos e `news`. Exporta também `AI_TEND` (tendências fixas das IAs).
 * **`archive.js`**: `snapshotLeaders` e `archiveSeason` guardam, em `career.seasonArchive[ano]`, o mesmo formato da temporada atual (schedule/playoffs enxutos), tabela, líderes, prêmios e All-Pro. Só as 5 últimas temporadas mantêm box score (espectador: 1).
+* **`nextSteps.js`**: `nextSteps(career, team)` (pendências com atalho e `blocks` para as que se perdem ao avançar) e `teamStreak`.
 * **`lineup.js`**: helpers puros das telas de elenco/escalação (`groupStrength` com ranking na liga, `lineupAlerts`, `candidatesFor`, `starterSlots`, `depthGroups(scheme, side)` (o lado escolhido vem primeiro), cores de OVR/idade).
 * **`tactics.js`**: helpers puros da tela de táticas (`PRESETS`, `PERSONNEL`, `nearestPreset`, `identity`, `offenseProjection`, `defenseProjection`, `fitInsights`). As fórmulas de blitz, man e 4ª descida espelham `simulation.js` e são estimativas; se mudar o motor, atualize aqui.
 * **`allTime.js`**: Top 100 por categoria (`allTimeLeaders`). `updateLeadersFromTeams` roda dentro de `applyCareerRollover`; `markLeadersRetired` dentro de `retireAndRefreshLeague`; `markRetiredLeaders` é varredura de segurança. `getAllTimeList` e `allTimeRanksFor` alimentam as telas (ativos somam `careerStats` + `seasonStats`).

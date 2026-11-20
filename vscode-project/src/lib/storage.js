@@ -133,4 +133,15 @@ async function requestPersistence() {
   try { if (typeof navigator !== "undefined" && navigator.storage?.persist) await navigator.storage.persist(); } catch (e) { /* ignora */ }
 }
 
-export { saveCareer, loadCareer, listSaves, deleteCareer, migrateLegacy, loadLegacyCareer, removeLegacy, requestPersistence, summarize };
+// Backup em arquivo: o save vira um .json que o usuário baixa e pode restaurar depois.
+async function exportCareerBlob(id) {
+  const c = await loadCareer(id);
+  return c ? new Blob([JSON.stringify(c)], { type: "application/json" }) : null;
+}
+function parseCareerFile(text) {
+  const c = JSON.parse(text);
+  if (!c || typeof c !== "object" || !c.id || !c.leagueTeams || typeof c.year !== "number") throw new Error("Arquivo de save inválido.");
+  return c;
+}
+
+export { exportCareerBlob, parseCareerFile, saveCareer, loadCareer, listSaves, deleteCareer, migrateLegacy, loadLegacyCareer, removeLegacy, requestPersistence, summarize };

@@ -23,7 +23,8 @@ import { computeSeasonAwards, applyCareerRollover } from "./season/legacy.js";
 import { snapshotLeaders, archiveSeason } from "./season/archive.js";
 import { ensureCoachingState } from "./engine/coachesGen.js";
 import { ensureScoutingState, resetScouting } from "./season/fog.js";
-import { listSaves, loadCareer, deleteCareer, migrateLegacy, loadLegacyCareer, removeLegacy, saveCareer } from "./lib/storage.js";
+import { listSaves, loadCareer, deleteCareer, migrateLegacy, loadLegacyCareer, removeLegacy, saveCareer, exportCareerBlob, parseCareerFile } from "./lib/storage.js";
+import { BackupSection } from "./screens/BackupSection.jsx";
 import { useAutoSave } from "./hooks/useAutoSave.js";
 import { useDraftSession } from "./hooks/useDraftSession.js";
 import { ensureAllTimeLeaders, markRetiredLeaders } from "./season/allTime.js";
@@ -105,6 +106,7 @@ export default function App() {
   function closeDetail() { setScreen(detail?.from || "hub"); setDetail(null); }
   const [saves, setSaves] = useState([]);
   const [spectatorSaves, setSpectatorSaves] = useState([]);
+  const [backupMsg, setBackupMsg] = useState("");
   const simCancel = useRef(false);
   const [career, setCareer] = useState(null);
   const [pressChoice, setPressChoice] = useState(null);
@@ -205,6 +207,29 @@ export default function App() {
         setCareer(loaded); setScreen(loaded.spectator ? "spec" : "hub");
       }
     } catch (e) {}
+  }
+  // Backup em arquivo (.json): baixar um save e restaurar de um arquivo.
+  async function onExportSave(id) {
+    try {
+      const blob = await exportCareerBlob(id);
+      if (!blob) { setBackupMsg("Save não encontrado."); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `gridiron-gm-${id}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setBackupMsg("Arquivo de backup gerado.");
+    } catch (e) { setBackupMsg("Não foi possível gerar o backup."); }
+  }
+  async function onImportSave(file) {
+    try {
+      const c = parseCareerFile(await file.text());
+      const taken = new Set([...saves, ...spectatorSaves].map((s) => s.id));
+      if (taken.has(c.id)) c.id = `${c.id}-r${Date.now()}`;           // não sobrescreve um save existente
+      await saveCareer(c);
+      await refreshSaves();
+      setBackupMsg("Save restaurado: ele já aparece na lista.");
+    } catch (e) { setBackupMsg(e?.message || "Não foi possível ler o arquivo."); }
   }
   async function onDeleteCareer(id) {
     try { await deleteCareer(id); } catch (e) {}
@@ -932,6 +957,8 @@ export default function App() {
         <>
           <MenuScreen saves={saves} onNew={onNewCareer} onLoad={onLoadCareer} onDelete={onDeleteCareer} />
           <SpectatorMenuSection saves={spectatorSaves} onStart={onStartSpectator} onLoad={onLoadCareer} onDelete={onDeleteCareer} />
+          <BackupSection message={backupMsg} onExport={onExportSave} onImport={onImportSave}
+            saves={[...saves.map((s) => ({ id: s.id, label: `${s.coachName}, ${s.year}` })), ...spectatorSaves.map((s) => ({ id: s.id, label: `${s.label}, ${s.year}` }))]} />
         </>
       );
   }
@@ -978,7 +1005,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#0B1220] text-slate-100 font-sans">
       {saveBanner}
-      <TopBar team={myTeam} career={career} />
+      <TopBar team={myTeam} career={career} saveStatus={saveStatus} />
       <div className="px-4 pt-4 max-w-lg mx-auto">
         {screen === "hub" && <HubScreen career={career} myTeam={myTeam} go={go} onPlayWeek={onHubAction} onSimPlayoffRound={onHubAction} onSimSeason={simSeason} onDismissAlert={onDismissAlert} onDismissNotice={onDismissNotice} onOpenTeam={openTeam} />}
         {screen === "roster" && <RosterScreen myTeam={myTeam} career={career} onOpenPlayer={(id) => openPlayer(id, myTeam.abbr)} />}

@@ -226,14 +226,17 @@ function devLabel(dev) {
   return dev === "rising" ? "Em ascensão" : dev === "declining" ? "Em declínio" : "Estável";
 }
 
-function TopBar({ team, career, go, screen }) {
+function TopBar({ team, career, go, screen, saveStatus }) {
   const tm = TEAM_META.find((t) => t.abbr === team.abbr);
   return (
     <div className="sticky top-0 z-10">
       <div className="h-1.5" style={{ background: `linear-gradient(90deg, ${tm.c1}, ${tm.c2})` }} />
       <div className="bg-[#0B1220]/95 backdrop-blur px-4 py-3 flex items-center justify-between border-b border-white/10">
         <div className="min-w-0">
-          <div className="text-xs text-slate-400">Técnico {career.coachName} · {career.year}</div>
+          <div className="text-xs text-slate-400">Técnico {career.coachName} · {career.year}
+            <span className="inline-block w-1.5 h-1.5 rounded-full ml-1.5 align-middle" title={saveStatus === "error" ? "Falha ao salvar" : "Jogo salvo"}
+              style={{ background: saveStatus === "error" ? "#f87171" : saveStatus === "ok" ? "#4ade80" : "#475569" }} />
+          </div>
           <div className="font-black text-lg tracking-tight truncate">{tm.city} {tm.name}</div>
         </div>
         <div className="text-right shrink-0">
