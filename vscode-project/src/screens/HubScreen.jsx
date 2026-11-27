@@ -28,7 +28,9 @@ function HubScreen({ career, myTeam, go, onPlayWeek, onSimPlayoffRound, onSimSea
     ? Math.round((isHome ? winProbability(teamScore(myTeam), teamScore(oppTeamFull)) : 1 - winProbability(teamScore(oppTeamFull), teamScore(myTeam))) * 100)
     : null;
   const eventsPending = (career.pendingEvents?.length || 0) > 0;
-  const gamePending = !!(career.lastGame && (career.gameRevealCount ?? 0) < career.lastGame.log.length) || eventsPending;
+  const gameInProgress = !!(career.lastGame && (career.gameRevealCount ?? 0) < career.lastGame.log.length);
+  const gamePending = gameInProgress || eventsPending;   // bloqueia os botões de avançar
+
   const expiringCount = myTeam.roster.filter(isExpiring).length;
   const avgMorale = Math.round(myTeam.roster.reduce((s, p) => s + (p.morale ?? 65), 0) / myTeam.roster.length);
   const moraleRead = moraleLabel(avgMorale);
@@ -90,7 +92,7 @@ function HubScreen({ career, myTeam, go, onPlayWeek, onSimPlayoffRound, onSimSea
           </div>
         </Card>
       ))}
-      {gamePending && (
+      {gameInProgress && (
         <Card className="mb-4 border-amber-400/40">
           <div className="text-sm font-semibold mb-1">🏈 Você tem um jogo em andamento</div>
           <div className="text-xs text-slate-400 mb-3">Termine de assistir as jogadas antes de seguir em frente.</div>

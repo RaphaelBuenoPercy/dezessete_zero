@@ -53,7 +53,7 @@ components/ ui.jsx  CoachCard.jsx  Fog.jsx  AllPro.jsx  logos/*.png
   * **Ações do usuário:** escalação (`swapSlot`, `autoSortDepthChart`), extensões (`extendContract`, `releaseExpiring`), free agency (`makeFreeAgentOffer`, `withdrawFreeAgentOffer`, `advanceFreeAgencyMarket`), draft, trocas (`proposeTrade`), coletivas (`choosePress`), eventos (`onChooseEvent`), comissão técnica (`onHireCoach`/`onFireCoach`/`onRenewCoach`).
   * **Draft:** o usuário usa `useDraftSession` (`draft.userPick`, `draft.liveTick`, `draft.scout`, `draft.chooseEvent`, `draft.skipToMyPick`; ver `season/draftSession.js`). `draftOneAI`/`draftAuto` ficam só para o modo espectador (headless, em memória). **Free agency:** `faWave` (onda de ofertas + resolução entre IAs).
   * **Raiz de renderização:** menu, shell do espectador, `TopBar`/`BottomNav`, `PressModal`, `EventModal`, overlay de progresso.
-* **`customRosters.js`**: elencos customizados por time. Aceita atributos novos **e** antigos (`ARM`, `HND`, `RSH`... via `LEGACY_ATTR_MAP`); `ovr`, se informado, é a meta para os atributos livres; `scheme` escolhe o front e o DC é gerado para combinar.
+* **`customRosters.js`**: elencos customizados por time. Agora cobre os **32 times da NFL**: 7 escritos à mão (`CUSTOM_ROSTERS_BASE`, com atributos) e 25 de referência (`NFL_ROSTERS`, formato compacto `[slot, nome, overall, idade]`, base da temporada 2025; os atributos vêm do overall). Os escritos à mão têm prioridade. `withAliases` repete o elenco sob siglas alternativas (WSH, LVR, JAC, LA, ARZ...), então não importa a sigla usada em `TEAM_META`. Aceita atributos novos **e** antigos (`ARM`, `HND`, `RSH`... via `LEGACY_ATTR_MAP`); `ovr`, se informado, é a meta para os atributos livres; `scheme` escolhe o front e o DC é gerado para combinar.
 * **`main.jsx`**: ponto de entrada React.
 * **`lib/rng.js`**: `mulberry32`, `seedFromString`, `clamp`, `randInt`, `pick`.
 
@@ -133,6 +133,7 @@ components/ ui.jsx  CoachCard.jsx  Fog.jsx  AllPro.jsx  logos/*.png
 * **`events.js`**: eventos semanais.
   * Banco `EVENTS` (23 eventos): crises (vestiário, greve, incidente, dúvida de lesão, kicker em crise, polêmica no QB), positivos (mentoria, jantar, ação social, investimento do dono, capitães), estratégicos (reunião com coordenador, semana curta, clima, OL em apuros, briga por playoffs), rivalidade (usa `rivalryTier`), mídia (vazamento, rumores de demissão, fofoca do QB, rumor de troca) e relações (dono exige sequência, WR exige passes).
   * Efeitos declarativos: `owner`, `fan`, `teamMorale`, `morale`, `tmp`, `dev`, `injury`, `heal`, `healTeam`, `salary`, `weekMod`, `swap`, `chance`, `promise`.
+  * Os eventos da próxima semana são sorteados ao fim do `advanceWeek`, mas o `EventModal` só aparece depois do jogo (`watchingGame` no `App`: tela do jogo aberta ou replay em andamento).
   * Promessas (`activePromises`): `targets`, `result`, `streak`, checadas por `checkPromises` logo após o jogo. `withWeekMods` soma a tática do evento aos sliders só naquele jogo.
 
 ### 4.6 Narrativa, mídia e tabela

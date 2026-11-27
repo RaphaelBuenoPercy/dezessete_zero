@@ -967,6 +967,10 @@ export default function App() {
     <div className="fixed top-0 inset-x-0 z-[60] bg-red-600 text-white text-xs text-center py-1.5 px-3">⚠️ Não foi possível salvar o jogo (armazenamento bloqueado ou cheio). Tentando de novo...</div>
   ) : null;
 
+  // Os eventos da próxima semana já ficam na fila quando a semana é jogada, mas só podem aparecer
+  // depois que o jogo termina: nunca por cima da partida (nem do replay lance a lance).
+  const watchingGame = screen === "game" || !!(career.lastGame && (career.gameRevealCount ?? 0) < career.lastGame.log.length);
+
   if (career.spectator) {
     const SPEC_NAV = [
       { key: "spec", label: "Liga", icon: "👁️" }, { key: "schedule", label: "Tabela", icon: "📅" },
@@ -1030,7 +1034,7 @@ export default function App() {
       </div>
       <BottomNav screen={screen} go={go} hasUnwatchedGame={!!(career.lastGame && (career.gameRevealCount ?? 0) < career.lastGame.log.length)} />
       {career.pressPending && <PressModal event={career.pressPending} onChoose={choosePress} />}
-      {!career.pressPending && career.pendingEvents?.[0] && <EventModal event={career.pendingEvents[0]} onChoose={onChooseEvent} />}
+      {!career.pressPending && !watchingGame && career.pendingEvents?.[0] && <EventModal event={career.pendingEvents[0]} onChoose={onChooseEvent} />}
       {simProgress && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center">
           <div className="w-64 text-center">
